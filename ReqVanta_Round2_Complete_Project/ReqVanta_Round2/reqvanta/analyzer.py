@@ -118,7 +118,9 @@ def _budget_conflict(text, money_matches):
     approved = None
 
     for match in money_matches:
-        before = text[max(0, match.start() - 55):match.start()].lower()
+        before = text[
+            max(0, match.start() - 55):match.start()
+        ].lower()
 
         if any(key in before for key in [
             "approved", "final", "project budget is", "budget is"
@@ -164,6 +166,7 @@ def _date_conflict(text, dates):
 
 
 def analyze_request(text: str, project_type: str = "Website") -> dict:
+
     text = (text or "").strip()
 
     if not text:
@@ -179,11 +182,16 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     reqs = []
 
     def add(field, status, matches=None, reason=""):
+
         matches = matches or []
+
         evidence = "; ".join(_snips(text, matches))
 
         reqs.append({
-            "id": next(fid for fid, name in FIELDS if name == field),
+            "id": next(
+                fid for fid, name in FIELDS
+                if name == field
+            ),
             "field": field,
             "value": evidence,
             "status": status,
@@ -199,7 +207,9 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
             ]
         })
 
-    # 1. Page list
+
+    # 1. PAGE LIST
+
     page_count = _matches(
         text,
         r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
@@ -215,6 +225,7 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     page_conf = _page_conflict(text)
 
     if page_conf:
+
         add(
             "Page list",
             "Unclear",
@@ -223,16 +234,24 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
         )
 
     elif page_count or page_names:
-        add("Page list", "Confirmed", page_count + page_names)
+
+        add(
+            "Page list",
+            "Confirmed",
+            page_count + page_names
+        )
 
     else:
+
         add(
             "Page list",
             "Missing",
             reason="No page names or page count stated."
         )
 
-    # 2. Features and functionality
+
+    # 2. FEATURES AND FUNCTIONALITY
+
     feature_terms = (
         r"\b(login|sign[- ]?up|search|cart|checkout|booking|dashboard|"
         r"contact form|project gallery|gallery|upload|chat|wishlist|"
@@ -242,19 +261,24 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     feature_matches = _matches(text, feature_terms)
 
     if feature_matches:
+
         add(
             "Features and functionality",
             "Confirmed",
             feature_matches
         )
+
     else:
+
         add(
             "Features and functionality",
             "Missing",
             reason="No specific functions described."
         )
 
-    # 3. Design reference
+
+    # 3. DESIGN REFERENCE
+
     design_matches = _matches(
         text,
         r"\b(modern|minimal|clean|professional|responsive|dark|light|"
@@ -269,27 +293,35 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     )
 
     if design_matches:
+
         if specific_design:
+
             add(
                 "Design reference",
                 "Confirmed",
                 design_matches
             )
+
         else:
+
             add(
                 "Design reference",
                 "Unclear",
                 design_matches,
                 "Subjective design language needs a concrete reference."
             )
+
     else:
+
         add(
             "Design reference",
             "Missing",
             reason="No design reference stated."
         )
 
-    # 4. Payment and integration
+
+    # 4. PAYMENT AND INTEGRATION
+
     payment_matches = _matches(
         text,
         r"\b(payment|checkout|integration|gateway|API|"
@@ -302,26 +334,33 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     )
 
     if specific_payment:
+
         add(
             "Payment / integration",
             "Confirmed",
             specific_payment
         )
+
     elif payment_matches:
+
         add(
             "Payment / integration",
             "Unclear",
             payment_matches,
             "Payment or integration is mentioned, but the provider and methods are unspecified."
         )
+
     else:
+
         add(
             "Payment / integration",
             "Missing",
             reason="No payment or integration requirement stated."
         )
 
-    # 5. Content owner
+
+    # 5. CONTENT OWNER
+
     content_matches = _matches(
         text,
         r"\b(?:I|we|client|you)\s+(?:will|shall)\s+"
@@ -333,15 +372,24 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     )
 
     if content_matches:
-        add("Content owner", "Confirmed", content_matches)
+
+        add(
+            "Content owner",
+            "Confirmed",
+            content_matches
+        )
+
     else:
+
         add(
             "Content owner",
             "Missing",
             reason="No content responsibility stated."
         )
 
-    # 6. Delivery deadline
+
+    # 6. DELIVERY DEADLINE
+
     dates = _dates(text)
 
     urgency = _matches(
@@ -352,13 +400,22 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
 
     deadline_context = any(
         key in text.lower()
-        for key in ["deliver", "delivery", "deadline", "launch", "finish", "due"]
+        for key in [
+            "deliver", "delivery", "deadline",
+            "launch", "finish", "due"
+        ]
     )
 
     if dates and deadline_context:
-        add("Delivery deadline", "Confirmed", dates)
+
+        add(
+            "Delivery deadline",
+            "Confirmed",
+            dates
+        )
 
     elif urgency:
+
         add(
             "Delivery deadline",
             "Unclear",
@@ -367,6 +424,7 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
         )
 
     elif dates:
+
         add(
             "Delivery deadline",
             "Unclear",
@@ -375,25 +433,37 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
         )
 
     else:
+
         add(
             "Delivery deadline",
             "Missing",
             reason="No delivery date stated."
         )
 
-    # 7. Budget
+
+    # 7. BUDGET
+
     money = _money(text)
 
     if money:
-        add("Budget", "Confirmed", money)
+
+        add(
+            "Budget",
+            "Confirmed",
+            money
+        )
+
     else:
+
         add(
             "Budget",
             "Missing",
             reason="No amount and currency stated."
         )
 
-    # 8. Hosting and domain
+
+    # 8. HOSTING AND DOMAIN
+
     hosting_matches = _matches(
         text,
         r"\b(hosting|hosted|deploy|deployment|domain|DNS|server|"
@@ -401,15 +471,24 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     )
 
     if hosting_matches:
-        add("Hosting and domain", "Confirmed", hosting_matches)
+
+        add(
+            "Hosting and domain",
+            "Confirmed",
+            hosting_matches
+        )
+
     else:
+
         add(
             "Hosting and domain",
             "Missing",
             reason="No hosting or domain responsibility stated."
         )
 
-    # 9. Revisions
+
+    # 9. REVISIONS
+
     revision_matches = _matches(
         text,
         r"\b(?:\d+|one|two|three|four|five|unlimited)\s+"
@@ -417,15 +496,24 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     )
 
     if revision_matches:
-        add("Revisions", "Confirmed", revision_matches)
+
+        add(
+            "Revisions",
+            "Confirmed",
+            revision_matches
+        )
+
     else:
+
         add(
             "Revisions",
             "Missing",
             reason="No revision count or policy stated."
         )
 
-    # 10. Acceptance criteria
+
+    # 10. ACCEPTANCE CRITERIA
+
     acceptance_matches = _matches(
         text,
         r"\b(approved when|acceptance criteria|sign[- ]?off|"
@@ -434,22 +522,28 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     )
 
     if acceptance_matches:
+
         add(
             "Acceptance criteria",
             "Confirmed",
             acceptance_matches
         )
+
     else:
+
         add(
             "Acceptance criteria",
             "Missing",
             reason="No testable approval conditions stated."
         )
 
-    # Conflict detection
+
+    # CONFLICT DETECTION
+
     conflicts = []
 
     if page_conf:
+
         match, names, stated = page_conf
 
         conflicts.append({
@@ -459,7 +553,10 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
                 f"Quantity mismatch: {stated} pages stated, "
                 f"{len(names)} page names listed."
             ),
-            "phrases": [match.group(0), ", ".join(names)],
+            "phrases": [
+                match.group(0),
+                ", ".join(names)
+            ],
             "question": (
                 f"Should the website contain {stated} "
                 f"or {len(names)} pages?"
@@ -472,9 +569,11 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
             "resolved": False
         })
 
+
     budget_conf = _budget_conflict(text, money)
 
     if budget_conf:
+
         conflicts.append({
             "id": "C02",
             "field": "Budget",
@@ -496,9 +595,11 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
             "resolved": False
         })
 
+
     date_conf = _date_conflict(text, dates)
 
     if date_conf:
+
         conflicts.append({
             "id": "C03",
             "field": "Delivery deadline",
@@ -518,34 +619,53 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
             "resolved": False
         })
 
-    # Mark conflicting requirements as unclear.
+
+    # MARK CONFLICTING REQUIREMENTS AS UNCLEAR
+
     for conflict in conflicts:
+
         for item in reqs:
+
             if item["field"] == conflict["field"]:
+
                 item["status"] = "Unclear"
                 item["reason"] = conflict["description"]
                 item["evidence"] = "; ".join(conflict["phrases"])
                 item["conflict_ref"] = conflict["id"]
 
-    # Clarification queue
+
+    # CLARIFICATION QUEUE
+
     questions = []
 
     def q(priority, question, key):
+
         if question and not any(
-            item["key"] == key for item in questions
+            item["key"] == key
+            for item in questions
         ):
+
             questions.append({
                 "priority": priority,
                 "question": question,
                 "key": key
             })
 
-    # Conflict-specific questions come first.
+
+    # Conflict questions come first.
+
     for conflict in conflicts:
-        q("High", conflict["question"], conflict["id"])
+
+        q(
+            "High",
+            conflict["question"],
+            conflict["id"]
+        )
+
 
     unresolved_date_conflict = any(
-        conflict["type"] == "date" and not conflict["resolved"]
+        conflict["type"] == "date"
+        and not conflict["resolved"]
         for conflict in conflicts
     )
 
@@ -557,11 +677,13 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
             for item in reqs
         )
     ):
+
         q(
             "High",
             "What is the exact delivery date?",
             "deadline"
         )
+
 
     payment_item = next(
         item for item in reqs
@@ -569,22 +691,26 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     )
 
     if payment_item["status"] == "Unclear":
+
         q(
             "High",
             "Which payment provider and payment methods are required?",
             "payment_provider"
         )
 
+
     if any(
         item["field"] == "Acceptance criteria"
         and item["status"] == "Missing"
         for item in reqs
     ):
+
         q(
             "High",
             "What must be true for you to approve the finished website?",
             "acceptance"
         )
+
 
     page_missing = any(
         item["field"] == "Page list"
@@ -599,51 +725,62 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     )
 
     if page_missing and features_missing:
+
         q(
             "Medium",
             "Which pages and specific functions are required at launch?",
             "scope"
         )
+
     elif page_missing:
+
         q(
             "Medium",
             "Which pages are required at launch?",
             "pages"
         )
+
     elif features_missing:
+
         q(
             "Medium",
             "Which features and functions should each page include?",
             "features"
         )
 
+
     if any(
         item["field"] == "Content owner"
         and item["status"] == "Missing"
         for item in reqs
     ):
+
         q(
             "Medium",
             "Who will provide the text, images and other content?",
             "content"
         )
 
+
     if any(
         item["field"] == "Budget"
         and item["status"] == "Missing"
         for item in reqs
     ):
+
         q(
             "Medium",
             "What budget and currency should the estimate use?",
             "budget"
         )
 
+
     if any(
         item["field"] == "Design reference"
         and item["status"] == "Unclear"
         for item in reqs
     ):
+
         q(
             "Low",
             "What does the design description mean? "
@@ -651,11 +788,13 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
             "design"
         )
 
+
     if any(
         item["field"] == "Hosting and domain"
         and item["status"] == "Missing"
         for item in reqs
     ):
+
         q(
             "Low",
             "Who will provide the hosting and domain, "
@@ -663,18 +802,25 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
             "hosting"
         )
 
+
     if any(
         item["field"] == "Revisions"
         and item["status"] == "Missing"
         for item in reqs
     ):
+
         q(
             "Low",
             "How many revision rounds are included?",
             "revisions"
         )
 
-    priority_rank = {"High": 0, "Medium": 1, "Low": 2}
+
+    priority_rank = {
+        "High": 0,
+        "Medium": 1,
+        "Low": 2
+    }
 
     questions = sorted(
         questions,
@@ -684,17 +830,26 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
     for item in questions:
         item.pop("key", None)
 
+
+    # COUNTS AND READINESS
+
     counts = {
         status: sum(
             1 for item in reqs
             if item["status"] == status
         )
-        for status in ["Confirmed", "Unclear", "Missing"]
+        for status in [
+            "Confirmed",
+            "Unclear",
+            "Missing"
+        ]
     }
 
     readiness = (
-        counts["Confirmed"] + 0.5 * counts["Unclear"]
+        counts["Confirmed"]
+        + 0.5 * counts["Unclear"]
     ) / 10 * 100
+
 
     return {
         "project_type": project_type,
@@ -709,6 +864,7 @@ def analyze_request(text: str, project_type: str = "Website") -> dict:
 
 
 def readiness_label(result):
+
     unresolved = any(
         not conflict.get("resolved")
         for conflict in result["conflicts"]
@@ -731,6 +887,7 @@ def readiness_label(result):
 
 
 def apply_resolution(result, conflict_id, choice):
+
     data = deepcopy(result)
 
     conflict = next(
@@ -750,6 +907,9 @@ def apply_resolution(result, conflict_id, choice):
     if choice not in conflict["resolution_options"]:
         raise ValueError("Invalid resolution option.")
 
+
+    # Preserve original conflict evidence.
+
     conflict["resolved"] = True
     conflict["selected_value"] = choice
 
@@ -759,27 +919,50 @@ def apply_resolution(result, conflict_id, choice):
         "original_evidence": conflict["phrases"]
     })
 
+
+    # Update the requirement with the user's selected value.
+
     for item in data["requirements"]:
+
         if item["field"] == conflict["field"]:
+
             item["value"] = choice
+            item["evidence"] = choice
             item["status"] = "Confirmed"
+
             item["resolution_evidence"] = conflict["phrases"]
+
             item["reason"] = (
-                "Confirmed by user-selected conflict resolution."
+                "Confirmed by user-selected conflict resolution. "
+                "Original conflicting phrases are preserved in the audit record."
             )
 
+
+    # Remove the resolved conflict question.
+
     data["questions"] = [
-        question for question in data["questions"]
+        question
+        for question in data["questions"]
         if question["question"] != conflict["question"]
     ]
+
+
+    # Recalculate counts.
 
     data["counts"] = {
         status: sum(
             1 for item in data["requirements"]
             if item["status"] == status
         )
-        for status in ["Confirmed", "Unclear", "Missing"]
+        for status in [
+            "Confirmed",
+            "Unclear",
+            "Missing"
+        ]
     }
+
+
+    # Recalculate readiness.
 
     data["readiness"] = (
         data["counts"]["Confirmed"]
@@ -790,6 +973,7 @@ def apply_resolution(result, conflict_id, choice):
 
 
 def build_brief(result):
+
     lines = [
         f"# {result['project_type']} — Project Brief",
         "",
@@ -800,11 +984,13 @@ def build_brief(result):
     ]
 
     for item in result["requirements"]:
+
         value = item["value"] or "To be confirmed"
 
         lines.append(
             f"- **{item['field']} — {item['status']}:** {value}"
         )
+
 
     lines += [
         "",
@@ -812,27 +998,40 @@ def build_brief(result):
     ]
 
     if result["questions"]:
+
         lines += [
             f"- **{question['priority']}:** {question['question']}"
             for question in result["questions"]
         ]
+
     else:
+
         lines.append("- No open questions.")
 
+
+    # Keep resolved and unresolved conflicts in the audit history.
+
     if result["conflicts"]:
-        lines += ["", "## Conflict audit"]
+
+        lines += [
+            "",
+            "## Conflict audit"
+        ]
 
         for conflict in result["conflicts"]:
+
             status = (
-                "Resolved — " + conflict.get("selected_value", "")
+                "Resolved — selected value: "
+                + conflict.get("selected_value", "")
                 if conflict.get("resolved")
                 else "Unresolved"
             )
 
             lines.append(
                 f"- {conflict['field']}: {status}; "
-                f"evidence: {' / '.join(conflict['phrases'])}"
+                f"original evidence: {' / '.join(conflict['phrases'])}"
             )
+
 
     lines += [
         "",
